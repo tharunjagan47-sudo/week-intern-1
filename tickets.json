@@ -1,0 +1,86 @@
+[
+  {
+    "ticket_id": "TKT-1001",
+    "customer_email": "arjun.mehta@example.com",
+    "subject": "Where is my order A123? Tracking hasn't updated",
+    "body": "Hi Support, I placed order A123 four days ago with express shipping, but the tracking link still shows 'Label Created'. Can you check if it has been handed over to the courier and share an updated delivery date?",
+    "order_id": "A123"
+  },
+  {
+    "ticket_id": "TKT-1002",
+    "customer_email": "priya.nair@example.com",
+    "subject": "Delivery address update for order E202",
+    "body": "Hello, I just noticed my order E202 is scheduled for delivery tomorrow, but I won't be at my home address. Is it possible to reroute the shipment to my office or hold it at a nearby pickup point?",
+    "order_id": "E202"
+  },
+  {
+    "ticket_id": "TKT-1003",
+    "customer_email": "rohan.kapoor@example.com",
+    "subject": "Cancel order D101 before it ships",
+    "body": "Hi team, I accidentally ordered the wrong size on order D101 earlier today. Please cancel the order immediately and process a full refund back to my original payment method.",
+    "order_id": "D101"
+  },
+  {
+    "ticket_id": "TKT-1004",
+    "customer_email": "sneha.iyer@example.com",
+    "subject": "Refund request for damaged item in order C789",
+    "body": "I received order C789 this morning, and the outer packaging was crushed and the product inside is cracked. I'd like to return it and get a full refund. Please send me a return label.",
+    "order_id": "C789"
+  },
+  {
+    "ticket_id": "TKT-1005",
+    "customer_email": "vikram.joshi@example.com",
+    "subject": "Requesting partial refund / cancellation for order B456",
+    "body": "Hi, one of the items in my order B456 has been delayed by two weeks. I'd like to cancel just that delayed item and receive a refund for it while keeping the rest of the order.",
+    "order_id": "B456"
+  },
+  {
+    "ticket_id": "TKT-1006",
+    "customer_email": "neha.sharma@example.com",
+    "subject": "Refund status for order Z999",
+    "body": "Hello, I'm trying to get a refund for order Z999 which I thought I placed last week, but I can't find it in my order history. Can you look up Z999 and let me know what's going on?",
+    "order_id": "Z999"
+  },
+  {
+    "ticket_id": "TKT-1007",
+    "customer_email": "vikram.joshi@example.com",
+    "subject": "Double charged on my card for order B456",
+    "body": "Hi Billing, I checked my credit card statement and noticed two identical charges for order B456. Please reverse the duplicate charge as soon as possible.",
+    "order_id": "B456"
+  },
+  {
+    "ticket_id": "TKT-1008",
+    "customer_email": "arjun.mehta@example.com",
+    "subject": "Need GST invoice copy for order A123",
+    "body": "Hello, I need a PDF copy of the GST tax invoice for order A123 with our company GSTIN included so I can submit it for reimbursement. Could you email it to me?",
+    "order_id": "A123"
+  },
+  {
+    "ticket_id": "TKT-1009",
+    "customer_email": "karan.verma@example.com",
+    "subject": "500 Internal Server Error during checkout",
+    "body": "Every time I click 'Pay Now' in the mobile app, I get a '500 Internal Server Error' screen and the page freezes. I've tried both UPI and credit card on iOS 18, and it fails every time.",
+    "order_id": null
+  },
+  {
+    "ticket_id": "TKT-1010",
+    "customer_email": "ananya.das@example.com",
+    "subject": "Password reset link is broken / expired immediately",
+    "body": "Hi, I'm locked out of my account. When I request a password reset, the email arrives, but clicking the link takes me to a blank 404 page saying the token is invalid. Please help me regain access.",
+    "order_id": null
+  },
+  {
+    "ticket_id": "TKT-1011",
+    "customer_email": "procurement@apexcorp.in",
+    "subject": "Bulk corporate partnership & gifting inquiry",
+    "body": "Hello, we are looking to procure 500+ units for our annual employee onboarding kits next quarter. Could you connect us with your B2B/corporate sales team to discuss volume pricing and custom branding?",
+    "order_id": null
+  },
+  {
+    "ticket_id": "TKT-1012",
+    "customer_email": "legal-notices@meridianholdings.com",
+    "subject": "URGENT: Unauthorized wire transfer & legal escalation",
+    "body": "We have detected an unauthorized wire transfer of $14,500 referencing your merchant account. Our legal counsel is preparing a formal dispute. Please escalate this to your compliance and legal team immediately and confirm receipt within 2 hours.",
+    "order_id": null
+  }
+]
