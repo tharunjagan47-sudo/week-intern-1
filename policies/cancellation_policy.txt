@@ -1,0 +1,10 @@
+Cancellation Policy
+===================
+
+1. Eligible Window
+   - Orders can be cancelled free of charge while their status is "Processing".
+   - Instant cancellation confirmation is sent via email as soon as the request is processed.
+
+2. Shipped or Out for Delivery Orders
+   - Self-service cancellation is not available once an order status changes to "Shipped" or "Out for Delivery".
+   - Customers must either refuse the package at the doorstep or accept delivery and initiate a return under the 7-day Refund Policy.

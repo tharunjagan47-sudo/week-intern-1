@@ -2,6 +2,7 @@ import argparse
 import json
 from dotenv import load_dotenv
 from groq import Groq
+from policy_rag import search_policy_docs
 
 load_dotenv(override=True)
 client = Groq()
@@ -84,6 +85,7 @@ TOOL_REGISTRY = {
     "lookup_order_status": lookup_order_status,
     "check_refund_eligibility": check_refund_eligibility,
     "escalate_to_human": escalate_to_human,
+    "search_policy_docs": search_policy_docs,
 }
 
 TOOLS = [
@@ -155,15 +157,41 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_policy_docs",
+            "description": "Search company policy documents (refund, shipping, cancellation, escalation, warranty) for relevant rules and chunk citations.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "The policy question or topic to search for.",
+                    },
+                    "top_k": {
+                        "type": "integer",
+                        "description": "Number of top matching policy chunks to return (default 3).",
+                        "default": 3,
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
 ]
 
 SYSTEM_PROMPT = """You are a customer support triage agent. Follow these rules strictly:
 1. Classify every ticket first using classify_ticket_category.
 2. Whenever an order ID is present, check its status using lookup_order_status.
 3. For any refund, return, or cancellation query with an order ID, ALWAYS call BOTH lookup_order_status and check_refund_eligibility before answering.
-4. Escalate legal threats, unauthorized wire-transfer disputes, missing/unknown orders, or uncertain cases to Tier-2 human review using escalate_to_human.
-5. Once all necessary tools have been called, respond with:
+4. Call search_policy_docs before drafting any reply that mentions a refund window, restocking fee, shipping timeline/fee, cancellation rule, warranty, or escalation SLA.
+5. Every policy claim in Draft Reply: MUST cite the exact retrieved chunk_id (e.g., refund_policy.txt#chunk_0).
+6. Strict grounding rule: If search_policy_docs returns no relevant rule covering the customer's policy question (for example, international customs duties, price-matching, or loyalty points), state clearly that you cannot confirm that policy from current company documents and escalate or offer human follow-up—never invent a rule.
+7. Escalate legal threats, unauthorized wire-transfer disputes, missing/unknown orders, or uncertain cases to Tier-2 human review using escalate_to_human.
+8. Once all necessary tools have been called, respond in this exact format:
 Category: <category>
+Sources Cited: <comma-separated chunk_id(s), or None>
 Draft Reply: <concise, helpful reply to the customer>"""
 
 
@@ -303,6 +331,48 @@ def run_cap_test() -> None:
     print(f"Cap test finished. hit_cap={outcome['hit_cap']}, tool_calls={len(outcome['tool_calls'])}")
 
 
+def run_topk_test() -> None:
+    """Compare top_k=1 vs top_k=3 retrieved chunks and replies on 3 tricky tickets."""
+    tricky_tickets = [
+        {
+            "ticket_id": "TRICKY-1",
+            "subject": "Cancel shipped order A123 or get a refund?",
+            "body": "My order A123 already shipped, can I cancel it now or do I have to return it? Also is there a restocking fee?",
+            "order_id": "A123",
+        },
+        {
+            "ticket_id": "TRICKY-2",
+            "subject": "Damaged item in C789 delivered 9 days ago",
+            "body": "My order C789 arrived 9 days ago and has a manufacturing defect. Can I get a refund or a warranty replacement?",
+            "order_id": "C789",
+        },
+        {
+            "ticket_id": "TRICKY-3",
+            "subject": "International customs duties to Germany",
+            "body": "Are international customs duties and import VAT included at checkout?",
+            "order_id": None,
+        },
+    ]
+
+    print("=== Running top_k=1 vs top_k=3 Comparison ===")
+    for t in tricky_tickets:
+        query = f"{t['subject']} {t['body']}"
+        print(f"\n--- {t['ticket_id']}: {t['subject']} ---")
+        for k in (1, 3):
+            res = search_policy_docs(query, top_k=k)
+            chunks = [f"{m['chunk_id']} ({m['score']})" for m in res["matches"]]
+            print(f"  [top_k={k}] Retrieved: {', '.join(chunks)}")
+            prompt = (
+                f"Ticket ID: {t['ticket_id']}\n"
+                f"Order ID: {t['order_id']}\n"
+                f"Subject: {t['subject']}\n"
+                f"Body: {t['body']}\n"
+                f"(Note: When calling search_policy_docs, use top_k={k}.)"
+            )
+            outcome = run_agent(prompt, max_rounds=MAX_ROUNDS)
+            print(f"  [top_k={k}] Reply:\n{outcome['final_content']}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Customer support triage agent.")
     parser.add_argument(
@@ -310,9 +380,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Run a deliberately looping test prompt with max_rounds=3 to verify the safety cap.",
     )
+    parser.add_argument(
+        "--test-topk",
+        action="store_true",
+        help="Compare top_k=1 vs top_k=3 retrieved chunks and replies on 3 tricky tickets.",
+    )
     args = parser.parse_args()
 
     if args.test_cap:
         run_cap_test()
+    elif args.test_topk:
+        run_topk_test()
     else:
         process_tickets("tickets.json")

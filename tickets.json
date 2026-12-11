@@ -82,5 +82,19 @@
     "subject": "URGENT: Unauthorized wire transfer & legal escalation",
     "body": "We have detected an unauthorized wire transfer of $14,500 referencing your merchant account. Our legal counsel is preparing a formal dispute. Please escalate this to your compliance and legal team immediately and confirm receipt within 2 hours.",
     "order_id": null
+  },
+  {
+    "ticket_id": "TKT-1013",
+    "customer_email": "elena.rostova@example.com",
+    "subject": "International shipping customs duties to Germany",
+    "body": "Hi, I want to place an order for delivery to Berlin, Germany. Are international customs duties and import VAT included at checkout, or do I pay them to the courier on arrival?",
+    "order_id": null
+  },
+  {
+    "ticket_id": "TKT-1014",
+    "customer_email": "rahul.nambiar@example.com",
+    "subject": "Price-match policy for recent purchase",
+    "body": "Hello, I bought a wireless headset from your store yesterday, and today I saw the exact same model listed for ₹1,500 less on another retailer's website. Do you offer a price-match guarantee?",
+    "order_id": null
   }
 ]

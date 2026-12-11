@@ -1,0 +1,12 @@
+Escalation Policy
+=================
+
+1. Mandatory Tier-2 Human Escalation
+   The following cases must be escalated immediately to Tier-2 human review:
+   - Legal threats, regulatory complaints, or formal dispute notices.
+   - Chargebacks or unauthorized wire-transfer disputes.
+   - Orders missing from or not found in the order database.
+   - Damaged high-value items with an order value above ₹10,000.
+
+2. Response SLA
+   - All escalated Tier-2 tickets receive a human review and initial response within 4 hours.
