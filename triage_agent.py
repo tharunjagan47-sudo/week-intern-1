@@ -1,5 +1,8 @@
 import argparse
 import json
+import re
+import time
+from datetime import datetime, timezone
 from dotenv import load_dotenv
 from groq import Groq
 from policy_rag import search_policy_docs
@@ -9,6 +12,12 @@ client = Groq()
 
 MODEL_ID = "openai/gpt-oss-120b"
 MAX_ROUNDS = 5
+LOG_PATH = "triage_logs.jsonl"
+POLICY_KEYWORDS = ("refund", "return", "shipping", "delivery fee", "cancel", "warranty", "policy")
+
+
+class TriageExecutionError(Exception):
+    """Raised when the triage agent encounters an API or tool execution failure."""
 
 FAKE_ORDERS = {
     "A123": {"status": "Shipped", "carrier": "BlueDart", "eta": "Tomorrow by 6 PM"},
@@ -191,6 +200,7 @@ SYSTEM_PROMPT = """You are a customer support triage agent. Follow these rules s
 7. Escalate legal threats, unauthorized wire-transfer disputes, missing/unknown orders, or uncertain cases to Tier-2 human review using escalate_to_human.
 8. Once all necessary tools have been called, respond in this exact format:
 Category: <category>
+Confidence: <high | medium | low>
 Sources Cited: <comma-separated chunk_id(s), or None>
 Draft Reply: <concise, helpful reply to the customer>"""
 
@@ -207,12 +217,16 @@ def run_agent(user_prompt: str, max_rounds: int = MAX_ROUNDS, system_prompt: str
     hit_cap = False
 
     for round_idx in range(1, max_rounds + 1):
-        response = client.chat.completions.create(
-            model=MODEL_ID,
-            messages=messages,
-            tools=TOOLS,
-            tool_choice="auto",
-        )
+        try:
+            response = client.chat.completions.create(
+                model=MODEL_ID,
+                messages=messages,
+                tools=TOOLS,
+                tool_choice="auto",
+            )
+        except Exception as exc:
+            raise TriageExecutionError(f"Groq API call failed in round {round_idx}: {exc}") from exc
+
         response_message = response.choices[0].message
         tool_calls = response_message.tool_calls
 
@@ -246,12 +260,15 @@ def run_agent(user_prompt: str, max_rounds: int = MAX_ROUNDS, system_prompt: str
 
         for tc in tool_calls:
             fn_name = tc.function.name
-            fn_args = json.loads(tc.function.arguments or "{}")
-            fn = TOOL_REGISTRY.get(fn_name)
-            if fn is None:
-                result = {"error": f"Unknown tool: {fn_name}"}
-            else:
-                result = fn(**fn_args)
+            try:
+                fn_args = json.loads(tc.function.arguments or "{}")
+                fn = TOOL_REGISTRY.get(fn_name)
+                if fn is None:
+                    result = {"error": f"Unknown tool: {fn_name}"}
+                else:
+                    result = fn(**fn_args)
+            except Exception as exc:
+                raise TriageExecutionError(f"Tool '{fn_name}' execution failed in round {round_idx}: {exc}") from exc
 
             if fn_name == "escalate_to_human":
                 escalated = True
@@ -279,6 +296,123 @@ def run_agent(user_prompt: str, max_rounds: int = MAX_ROUNDS, system_prompt: str
     }
 
 
+def _parse_agent_response(content: str) -> dict:
+    """Extract Category, Confidence, Sources Cited, and Draft Reply from model output."""
+    category = "other"
+    confidence = "medium"
+    sources_cited: list[str] = []
+    draft_reply = content.strip()
+
+    cat_match = re.search(r"^Category:\s*(.+)$", content, re.MULTILINE | re.IGNORECASE)
+    if cat_match:
+        category = cat_match.group(1).strip().lower()
+
+    conf_match = re.search(r"^Confidence:\s*(high|medium|low)\b", content, re.MULTILINE | re.IGNORECASE)
+    if conf_match:
+        confidence = conf_match.group(1).strip().lower()
+
+    src_match = re.search(r"^Sources Cited:\s*(.+)$", content, re.MULTILINE | re.IGNORECASE)
+    if src_match:
+        raw_src = src_match.group(1).strip()
+        if raw_src.lower() not in ("none", "n/a", "-", ""):
+            sources_cited = [s.strip() for s in raw_src.split(",") if s.strip()]
+
+    reply_match = re.search(r"^Draft Reply:\s*(.+)", content, re.MULTILINE | re.DOTALL | re.IGNORECASE)
+    if reply_match:
+        draft_reply = reply_match.group(1).strip()
+
+    return {
+        "category": category,
+        "confidence": confidence,
+        "sources_cited": sources_cited,
+        "draft_reply": draft_reply,
+    }
+
+
+def _append_triage_log(entry: dict, log_path: str = LOG_PATH) -> None:
+    """Append a single JSONL record for each completed triage."""
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def triage_single_ticket(
+    ticket_id: str,
+    subject: str,
+    body: str,
+    order_id: str | None = None,
+    customer_email: str | None = None,
+) -> dict:
+    """Triage a single ticket with guardrails, structured output, and JSONL logging."""
+    start_time = time.perf_counter()
+    prompt = (
+        f"Ticket ID: {ticket_id}\n"
+        f"Customer Email: {customer_email or 'unknown'}\n"
+        f"Order ID: {order_id}\n"
+        f"Subject: {subject}\n"
+        f"Body: {body}"
+    )
+
+    outcome = run_agent(prompt, max_rounds=MAX_ROUNDS)
+    parsed = _parse_agent_response(outcome["final_content"])
+    tool_trace = outcome["tool_calls"]
+    tools_used = [tc["tool"] for tc in tool_trace]
+    escalated = outcome["escalated"]
+    guardrail_triggered: str | None = None
+    draft_reply = parsed["draft_reply"]
+
+    combined_text = f"{subject} {body}".lower()
+    has_policy_keyword = any(kw in combined_text for kw in POLICY_KEYWORDS)
+    called_rag = "search_policy_docs" in tools_used
+
+    if parsed["confidence"] == "low":
+        guardrail_triggered = "low_confidence"
+    elif has_policy_keyword and not called_rag:
+        guardrail_triggered = "missing_policy_retrieval"
+
+    if guardrail_triggered is not None:
+        reason = (
+            f"Guardrail '{guardrail_triggered}' triggered for {ticket_id}: "
+            f"confidence={parsed['confidence']}, called_rag={called_rag}."
+        )
+        esc_result = escalate_to_human(reason)
+        tool_trace.append(
+            {"round": len(tool_trace) + 1, "tool": "escalate_to_human", "args": {"reason": reason}, "result": esc_result}
+        )
+        tools_used.append("escalate_to_human")
+        escalated = True
+        draft_reply = (
+            "Thank you for reaching out. We have escalated your request to our Tier-2 "
+            "support team for a thorough review, and a specialist will follow up with you shortly."
+        )
+
+    latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
+
+    _append_triage_log(
+        {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "ticket_id": ticket_id,
+            "category": parsed["category"],
+            "tools_called": tools_used,
+            "escalated": escalated,
+            "guardrail_triggered": guardrail_triggered,
+            "latency_ms": latency_ms,
+        }
+    )
+
+    return {
+        "ticket_id": ticket_id,
+        "category": parsed["category"],
+        "confidence": parsed["confidence"],
+        "draft_reply": draft_reply,
+        "sources_cited": parsed["sources_cited"],
+        "tools_used": tools_used,
+        "tool_trace": tool_trace,
+        "escalated": escalated,
+        "guardrail_triggered": guardrail_triggered,
+        "latency_ms": latency_ms,
+    }
+
+
 def process_tickets(tickets_path: str = "tickets.json") -> None:
     """Process all tickets in tickets.json and print a final summary."""
     with open(tickets_path, "r", encoding="utf-8") as f:
@@ -291,22 +425,22 @@ def process_tickets(tickets_path: str = "tickets.json") -> None:
         ticket_id = ticket["ticket_id"]
         print(f"\n=== Processing {ticket_id} ({ticket['customer_email']}) ===")
         print(f"Subject: {ticket['subject']}")
-        prompt = (
-            f"Ticket ID: {ticket_id}\n"
-            f"Customer Email: {ticket['customer_email']}\n"
-            f"Order ID: {ticket['order_id']}\n"
-            f"Subject: {ticket['subject']}\n"
-            f"Body: {ticket['body']}"
+        result = triage_single_ticket(
+            ticket_id=ticket_id,
+            subject=ticket["subject"],
+            body=ticket["body"],
+            order_id=ticket.get("order_id"),
+            customer_email=ticket.get("customer_email"),
         )
-        outcome = run_agent(prompt, max_rounds=MAX_ROUNDS)
 
-        if len(outcome["tool_calls"]) > 1:
-            multi_tool_tickets.append((ticket_id, [tc["tool"] for tc in outcome["tool_calls"]]))
-        if outcome["escalated"]:
+        if len(result["tools_used"]) > 1:
+            multi_tool_tickets.append((ticket_id, result["tools_used"]))
+        if result["escalated"]:
             escalated_tickets.append(ticket_id)
 
-        if outcome["final_content"]:
-            print(outcome["final_content"])
+        print(f"Category: {result['category']} | Confidence: {result['confidence']} | Guardrail: {result['guardrail_triggered']}")
+        print(f"Sources Cited: {', '.join(result['sources_cited']) if result['sources_cited'] else 'None'}")
+        print(f"Draft Reply: {result['draft_reply']}")
 
     print("\n=== TRIAGE SUMMARY ===")
     print(f"Total tickets processed: {len(tickets)}")

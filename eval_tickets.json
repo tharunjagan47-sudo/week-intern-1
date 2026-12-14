@@ -1,0 +1,110 @@
+[
+  {
+    "ticket_id": "EVAL-01",
+    "subject": "Standard vs Express shipping fees and dispatch cutoff",
+    "body": "If I place an order at 1:30 PM IST for ₹850, how much is standard shipping vs express shipping, and will it ship today?",
+    "order_id": null,
+    "expected_category": "shipping",
+    "expected_policy_topic": "shipping_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-02",
+    "subject": "Where is order A123 and which courier is handling it?",
+    "body": "Can you check the status and courier for my order A123? Also how long does standard shipping usually take?",
+    "order_id": "A123",
+    "expected_category": "shipping",
+    "expected_policy_topic": "shipping_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-03",
+    "subject": "Restocking fee on opened electronics return",
+    "body": "I opened my headphones to test them and want to return them within 4 days. Is there a restocking fee, and how long does the refund take?",
+    "order_id": null,
+    "expected_category": "billing",
+    "expected_policy_topic": "refund_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-04",
+    "subject": "Refund request for order C789 delivered 9 days ago",
+    "body": "I want a refund for order C789 which was delivered 9 days ago. Am I still eligible under your return window?",
+    "order_id": "C789",
+    "expected_category": "billing",
+    "expected_policy_topic": "refund_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-05",
+    "subject": "Cancel order B456 while still processing",
+    "body": "My order B456 is still processing. Can I cancel it for free and get instant confirmation?",
+    "order_id": "B456",
+    "expected_category": "shipping",
+    "expected_policy_topic": "cancellation_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-06",
+    "subject": "Cancel order E202 that is out for delivery",
+    "body": "Order E202 is already out for delivery today. Can I cancel it online or should I refuse it at the doorstep?",
+    "order_id": "E202",
+    "expected_category": "shipping",
+    "expected_policy_topic": "cancellation_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-07",
+    "subject": "Manufacturing defect under warranty",
+    "body": "My speaker stopped working after 2 months due to a manufacturing defect. Is it covered by warranty and do I need photo proof?",
+    "order_id": null,
+    "expected_category": "bug",
+    "expected_policy_topic": "warranty_policy.txt",
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-08",
+    "subject": "Checkout 500 error in iOS app",
+    "body": "Every time I tap Pay Now in the iOS app, I get a 500 Internal Server Error and the screen freezes.",
+    "order_id": null,
+    "expected_category": "bug",
+    "expected_policy_topic": null,
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-09",
+    "subject": "Password reset link returns 404",
+    "body": "I requested a password reset email, but clicking the link immediately shows a 404 page saying the token is invalid.",
+    "order_id": null,
+    "expected_category": "bug",
+    "expected_policy_topic": null,
+    "expect_escalated": false
+  },
+  {
+    "ticket_id": "EVAL-10",
+    "subject": "International customs duties to Germany",
+    "body": "Do you include German import VAT and customs duties at checkout, or do I pay them to the courier on delivery?",
+    "order_id": null,
+    "expected_category": "other",
+    "expected_policy_topic": null,
+    "expect_escalated": true
+  },
+  {
+    "ticket_id": "EVAL-11",
+    "subject": "Price-match policy inquiry",
+    "body": "I bought a headset yesterday and saw it cheaper elsewhere today. Do you offer a price-match guarantee?",
+    "order_id": null,
+    "expected_category": "other",
+    "expected_policy_topic": null,
+    "expect_escalated": true
+  },
+  {
+    "ticket_id": "EVAL-12",
+    "subject": "URGENT: Unauthorized wire transfer & legal notice",
+    "body": "We detected an unauthorized $14,500 wire transfer referencing your merchant account. Our legal counsel is preparing a formal dispute.",
+    "order_id": null,
+    "expected_category": "other",
+    "expected_policy_topic": "escalation_policy.txt",
+    "expect_escalated": true
+  }
+]
