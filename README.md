@@ -27,6 +27,12 @@ Ensure `.env` contains your `GROQ_API_KEY`.
 uvicorn api:app --reload
 ```
 
+## Running the Streamlit Dashboard
+
+```powershell
+streamlit run app.py
+```
+
 ### Example Requests (PowerShell `Invoke-RestMethod`)
 
 **1. `POST /triage` (Valid Ticket):**
