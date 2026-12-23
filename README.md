@@ -33,6 +33,16 @@ uvicorn api:app --reload
 streamlit run app.py
 ```
 
+## Running the CLI Agents
+
+```powershell
+# Week 1 single-turn agent
+python main.py
+
+# Week 2 multi-round triage agent
+python triage_agent.py
+```
+
 ### Example Requests (PowerShell `Invoke-RestMethod`)
 
 **1. `POST /triage` (Valid Ticket):**
