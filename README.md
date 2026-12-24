@@ -45,6 +45,11 @@ python triage_agent.py
 
 ### Example Requests (PowerShell `Invoke-RestMethod`)
 
+**0. `GET /health`:**
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8000/health" -Method Get
+```
+
 **1. `POST /triage` (Valid Ticket):**
 ```powershell
 Invoke-RestMethod -Uri "http://localhost:8000/triage" -Method Post -ContentType "application/json" -Body '{"ticket_id":"TKT-201","subject":"Order A123 status","body":"Where is my order A123?","order_id":"A123"}'
