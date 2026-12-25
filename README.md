@@ -41,6 +41,9 @@ python main.py
 
 # Week 2 multi-round triage agent
 python triage_agent.py
+
+# Week 3 Policy RAG top-k comparison
+python policy_rag.py --test-topk
 ```
 
 ### Example Requests (PowerShell `Invoke-RestMethod`)
